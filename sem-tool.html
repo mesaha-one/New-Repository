@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AMOS Pathwright Pro — أداة نمذجة المعادلة البنائية التفاعلية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg: #0F1418;
+  --panel: #171E24;
+  --panel-2: #1E2730;
+  --grid: #242E38;
+  --line: #2D3946;
+  --text: #EEF2F6;
+  --text-dim: #9AAEC0;
+  --text-faint: #607282;
+  --spss: #35618F;
+  --amos: #8B7CF6;
+  --amos-dim: #453982;
+  --observed: #E8A33D;
+  --observed-dim: #6B5127;
+  --good: #4FD18B;
+  --bad: #E8626A;
+  --neutral: #4FA8D1;
+  --radius: 10px;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans Arabic', sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden;}
+body{display:flex;flex-direction:column;min-height:100vh;}
+::selection{background:var(--amos-dim);}
+button{font-family:var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+input,select,textarea{font-family:var(--sans);}
+
+/* Top Bar Responsive */
+.topbar{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px;
+  background:linear-gradient(180deg,#192128,#12171D);
+  border-bottom:1px solid var(--line);
+  flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-left:auto;order:10;}
+.brand .mark{
+  width:28px;height:28px;border-radius:8px;
+  background:conic-gradient(from 220deg, var(--spss), var(--amos), var(--good));
+  box-shadow:0 0 10px rgba(139,124,246,.3);
+}
+.brand .name{font-family:'Cairo',sans-serif;font-weight:800;font-size:13.5px;letter-spacing:.5px;color:var(--text);}
+
+.topbar button, .topbar label{
+  background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+  padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:600;
+  display:flex;align-items:center;gap:6px;transition:.15s;min-height:40px;
+}
+.topbar button:hover{background:#26323E;border-color:#3E4E5F;}
+.topbar button.primary{background:var(--amos);border-color:var(--amos);color:#0E0B1F;font-weight:800;box-shadow:0 4px 14px rgba(139,124,246,.4);}
+.topbar button.primary:hover{background:#9D90FF;}
+.topbar button.auto-btn{background:var(--good);border-color:var(--good);color:#082114;font-weight:800;}
+.topbar button.auto-btn:hover{background:#63E29D;}
+.topbar input[type=file]{display:none;}
+
+.hint-badge{
+  font-family:var(--mono);font-size:11px;color:var(--good);
+  border:1px solid var(--good);background:rgba(79,209,139,.1);
+  padding:5px 10px;border-radius:100px;font-weight:600;
+}
+
+@media(max-width:768px){
+  .topbar{flex-direction:column;align-items:stretch;gap:8px;}
+  .brand{margin-left:0;order:-1;justify-content:center;}
+  .topbar button, .topbar label{width:100%;justify-content:center;}
+  body{overflow-y:auto;}
+}
+
+/* Layout Workbench Responsive */
+.workbench{flex:1;display:flex;min-height:0;}
+.col{overflow-y:auto;}
+.col-left{width:280px;min-width:220px;background:var(--panel);border-left:1px solid var(--line);padding:14px;}
+.col-right{width:340px;min-width:280px;background:var(--panel);border-right:1px solid var(--line);padding:14px;}
+.col-center{
+  flex:1;position:relative;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:26px 26px;
+  background-color:#0D1115;
+  overflow:hidden;
+  min-height:450px;
+}
+
+@media(max-width:1024px){
+  .workbench{flex-direction:column;}
+  .col-left, .col-right{width:100%;min-width:100%;border:none;border-bottom:1px solid var(--line);}
+  .col-center{min-height:480px;height:550px;}
+}
+
+section{margin-bottom:20px;}
+h3{font-family:'Cairo',sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin:0 0 10px;font-weight:800;}
+
+.small-btn{
+  width:100%;text-align:right;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+  padding:9px 12px;border-radius:8px;font-size:12.5px;margin-bottom:6px;display:flex;align-items:center;gap:10px;justify-content:flex-start;
+  font-weight:600;transition:.12s;min-height:42px;
+}
+.small-btn:hover{border-color:#3E4E5F;background:#242E38;}
+.small-btn.active{background:var(--amos-dim);border-color:var(--amos);color:#FFF;}
+
+.swatch{width:14px;height:14px;border-radius:4px;flex:none;}
+.swatch.obs{background:var(--observed);}
+.swatch.lat{background:var(--amos);border-radius:50%;}
+.swatch.path{background:none;border-top:2px solid var(--text-dim);}
+.swatch.cov{background:none;border-top:2px dashed var(--text-dim);}
+
+textarea{
+  width:100%;min-height:70px;background:#0A0D10;border:1px solid var(--line);color:var(--text);
+  border-radius:8px;padding:8px;font-family:var(--mono);font-size:11.5px;resize:vertical;
+}
+
+.varlist{list-style:none;padding:0;margin:8px 0 0;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);max-height:160px;overflow-y:auto;}
+.varlist li{padding:4px 8px;border-radius:6px;margin-bottom:2px;background:rgba(255,255,255,.02);}
+.varlist li.used{color:var(--observed);font-weight:600;}
+
+/* Canvas */
+svg{width:100%;height:100%;display:block;}
+.node-rect{fill:var(--panel-2);stroke:var(--observed);stroke-width:2.2;}
+.node-ellipse{fill:var(--panel-2);stroke:var(--amos);stroke-width:2.2;}
+.node-label{fill:var(--text);font-size:12.5px;font-family:var(--sans);font-weight:700;text-anchor:middle;pointer-events:none;}
+.node-sub{fill:var(--good);font-size:9.5px;font-family:var(--mono);text-anchor:middle;pointer-events:none;font-weight:600;}
+
+.edge-path{stroke:var(--text-dim);stroke-width:2;fill:none;}
+.edge-path.sig{stroke:var(--good);}
+.edge-path.sig.neg{stroke:var(--bad);}
+.edge-path.sig.animated{stroke-dasharray:6 5;animation:flow 1.1s linear infinite;}
+@media (prefers-reduced-motion: reduce){.edge-path.sig.animated{animation:none;}}
+@keyframes flow{to{stroke-dashoffset:-22;}}
+.edge-cov{stroke:var(--text-faint);stroke-width:1.8;stroke-dasharray:4 4;fill:none;}
+.edge-label{fill:var(--text);font-size:11px;font-family:var(--mono);font-weight:600;text-anchor:middle;}
+
+.canvas-hint{
+  position:absolute;top:12px;left:12px;background:rgba(23,30,36,.92);border:1px solid var(--line);
+  border-radius:8px;padding:6px 12px;font-size:11.5px;color:var(--text-dim);font-family:var(--mono);
+}
+.canvas-empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:var(--text-faint);font-size:13.5px;text-align:center;pointer-events:none;gap:8px;padding:16px;
+}
+
+/* Results Output Panels */
+.fit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.fit-card{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;}
+.fit-card .lbl{font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.fit-card .val{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:2px;}
+.fit-card.good .val{color:var(--good);}
+.fit-card.bad .val{color:var(--bad);}
+.fit-card.ok .val{color:var(--neutral);}
+
+.table-scroll-amos{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table.params{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;white-space:nowrap;}
+table.params th{text-align:right;color:var(--text-faint);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line);}
+table.params td{padding:6px 4px;border-bottom:1px solid #202730;color:var(--text-dim);}
+table.params td.est{color:var(--text);font-weight:600;}
+table.params tr.sig td.est{color:var(--good);}
+
+.empty-note{color:var(--text-faint);font-size:12px;line-height:1.6;}
+.status-line{font-family:var(--mono);font-size:11px;color:var(--text-dim);margin-top:8px;line-height:1.5;}
+
+.canvas-toolbar{
+  position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+  display:flex;gap:4px;background:rgba(23,30,36,.95);border:1px solid var(--line);border-radius:12px;padding:4px;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:96%;flex-wrap:wrap;justify-content:center;
+}
+.canvas-toolbar button{
+  background:transparent;border:none;color:var(--text-dim);font-size:11.5px;padding:7px 11px;border-radius:8px;font-weight:600;min-height:36px;
+}
+.canvas-toolbar button.active{background:var(--amos);color:#0E0B1F;font-weight:800;}
+.canvas-toolbar button:hover:not(.active){background:var(--panel-2);color:var(--text);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button id="btnRun" class="primary">▶ تشغيل التحليل (SEM)</button>
+  <button id="btnAutoGenerate" class="auto-btn">⚡ بناء نموذج تلقائي (Auto-CFA)</button>
+  <button id="btnExample">↺ نموذج توضيحي</button>
+  <label class="small-btn" style="width:auto;margin:0;" for="fileInput">⇪ رفع بيانات CSV / Excel</label>
+  <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+  <button id="btnExportExcel">⬇ تصدير النتائج (Excel)</button>
+  <button id="btnSaveSvg">📷 حفظ المخطط (SVG)</button>
+  <span class="hint-badge" id="dataStatus">جاري فحص البيانات...</span>
+  
+  <div class="brand">
+    <div class="mark"></div>
+    <div class="name">AMOS PATHWRIGHT ENGINE</div>
+  </div>
+</div>
+
+<div class="workbench">
+  <!-- LEFT: Panel -->
+  <div class="col col-left">
+    <section>
+      <h3>بيانات العينة المستوردة</h3>
+      <textarea id="csvPaste" placeholder="أو الصق بيانات CSV هنا مباشرةً..."></textarea>
+      <button class="small-btn" id="btnParsePaste" style="margin-top:6px;">تحليل البيانات الملصقة</button>
+      <ul class="varlist" id="colList"></ul>
+    </section>
+
+    <section>
+      <h3>إضافة المتغيرات</h3>
+      <button class="small-btn" id="toolObserved"><span class="swatch obs"></span> متغيّر ظاهر (Observed)</button>
+      <button class="small-btn" id="toolLatent"><span class="swatch lat"></span> متغيّر كامن (Latent)</button>
+    </section>
+
+    <section>
+      <h3>رسم العلاقات</h3>
+      <button class="small-btn" id="toolPath"><span class="swatch path"></span> مسار انحداري (→)</button>
+      <button class="small-btn" id="toolCov"><span class="swatch cov"></span> تغاير متبادل (↔)</button>
+      <button class="small-btn" id="toolSelect">◎ تحريك / تحديد</button>
+      <button class="small-btn" id="toolDelete">✕ حذف عنصر</button>
+    </section>
+  </div>
+
+  <!-- CENTER: Canvas Area -->
+  <div class="col-center" id="canvasWrap">
+    <svg id="canvas"></svg>
+    <div class="canvas-empty" id="canvasEmptyMsg">
+      <span style="font-size:30px;">✏️</span>
+      <span>اللوحة فارغة — انقر على زر "بناء نموذج تلقائي" لإنشاء النموذج فوراً،<br>أو أضف المتغيرات يدويًا من القائمة الجانبية.</span>
+    </div>
+    <div class="canvas-hint" id="modeHint">الوضع الحالي: تحريك / تحديد</div>
+    
+    <div class="canvas-toolbar">
+      <button data-mode="select" class="active">تحديد وتحريك</button>
+      <button data-mode="observed">+ ظاهر</button>
+      <button data-mode="latent">+ كامن</button>
+      <button data-mode="path">مسار (→)</button>
+      <button data-mode="cov">تغاير (↔)</button>
+      <button data-mode="delete">حذف</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Results Panel -->
+  <div class="col col-right">
+    <section>
+      <h3>مؤشرات مطابقة النموذج (Model Fit Indices)</h3>
+      <div id="fitArea"><p class="empty-note">قم بتشغيل التحليل لاستخراج قيم CMIN/DF, CFI, TLI, RMSEA, SRMR.</p></div>
+    </section>
+
+    <section>
+      <h3>تقديرات معاملات المسار (Regression Paths)</h3>
+      <div id="paramArea" class="table-scroll-amos"><p class="empty-note">لا توجد تقديرات بعد.</p></div>
+    </section>
+
+    <section>
+      <h3>معاملات التحديد ($R^2$ Squared Multiple Correlations)</h3>
+      <div id="r2Area" class="table-scroll-amos"><p class="empty-note">تظهر التباينات المفسرة للمتغيرات التابعة بعد التحليل.</p></div>
+    </section>
+
+    <section id="statusSection">
+      <div class="status-line" id="statusLine"></div>
+    </section>
+  </div>
+</div>
+
+<script src="sem-engine.js"></script>
+</body>
+</html>
